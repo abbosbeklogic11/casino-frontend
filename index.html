@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Casino Stars</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Backend API base URL — override this in your deployment -->
+  <script>
+    window.CASINO_API_BASE = 'https://osmically-unmendacious-kay.ngrok-free.dev';
+    // For local testing:
+    // window.CASINO_API_BASE = 'http://localhost:8000';
+  </script>
+</head>
+<body>
+
+<!-- ─── Loading Overlay ─────────────────────────────────────────────────── -->
+<div id="loading-overlay">
+  <div class="loading-logo">🎰 Casino Stars</div>
+  <div class="loading-spinner"></div>
+</div>
+
+<!-- ─── Result Banner ───────────────────────────────────────────────────── -->
+<div id="result-banner"></div>
+
+<!-- ─── Toast ───────────────────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<!-- ─── App Shell ───────────────────────────────────────────────────────── -->
+<div id="app">
+
+  <!-- Header -->
+  <header id="header">
+    <div id="logo">⭐ CASINO</div>
+    <div id="balance-display">
+      <span>⭐</span>
+      <span id="balance-amount">—</span>
+    </div>
+  </header>
+
+  <!-- Top Nav (hidden; using bottom nav instead) -->
+  <nav id="nav" style="display:none">
+    <button class="nav-btn active" data-tab="barrel">🎡 Barrel</button>
+    <button class="nav-btn" data-tab="mines">💣 Mines</button>
+    <button class="nav-btn" data-tab="rps">✊ RPS</button>
+    <button class="nav-btn" data-tab="profile">👤 Profile</button>
+    <button class="nav-btn" data-tab="leaderboard">🏆 Board</button>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════════
+       BARREL PANEL
+  ═══════════════════════════════════════════════════ -->
+  <section id="panel-barrel" class="game-panel active">
+    <div class="game-title">🎡 Color Barrel</div>
+
+    <!-- Barrel visual -->
+    <div id="barrel-container">
+      <div id="barrel-track"></div>
+      <div id="barrel-pointer"></div>
+      <div class="barrel-gradient-left"></div>
+      <div class="barrel-gradient-right"></div>
+    </div>
+
+    <!-- Odds display -->
+    <div id="barrel-odds">
+      <span class="odds-chip odds-red">🔴 Red · 0.56× · 44%</span>
+      <span class="odds-chip odds-green">🟢 Green · 0.78× · 30%</span>
+      <span class="odds-chip odds-blue">🔵 Blue · 1.25× · 16%</span>
+      <span class="odds-chip odds-black">⭐ BLACK · 10.93× · 2%</span>
+      <span class="odds-chip odds-gray">⬜ Miss · 0× · 8% · (lose)</span>
+    </div>
+
+    <!-- Bet controls -->
+    <div class="bet-row">
+      <span class="bet-label">Bet ⭐</span>
+      <input id="barrel-bet" class="bet-input" type="number" min="1" step="1" value="10" placeholder="10">
+    </div>
+    <div class="bet-quick">
+      <button class="bet-quick-btn" data-barrel-bet="10">+10</button>
+      <button class="bet-quick-btn" data-barrel-bet="50">+50</button>
+      <button class="bet-quick-btn" data-barrel-bet="100">+100</button>
+      <button class="bet-quick-btn" data-barrel-bet="half">½</button>
+      <button class="bet-quick-btn" data-barrel-bet="max">Max</button>
+    </div>
+
+    <button id="barrel-spin-btn" class="btn-primary">🎡 SPIN</button>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       MINES PANEL
+  ═══════════════════════════════════════════════════ -->
+  <section id="panel-mines" class="game-panel">
+    <div class="game-title">💣 Mines</div>
+
+    <!-- Mines count selector -->
+    <div style="margin-bottom:8px;font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px">
+      Mines Count
+    </div>
+    <div id="mines-controls">
+      <button class="mines-count-btn" data-mines="3">3</button>
+      <button class="mines-count-btn selected" data-mines="5">5</button>
+      <button class="mines-count-btn" data-mines="7">7</button>
+      <button class="mines-count-btn" data-mines="10">10</button>
+    </div>
+
+    <!-- Stats row -->
+    <div id="mines-info">
+      <div class="mines-stat">
+        <div class="mines-stat-label">Multiplier</div>
+        <div class="mines-stat-value" id="mines-mult-value">1.00×</div>
+      </div>
+      <div class="mines-stat">
+        <div class="mines-stat-label">Cash Out</div>
+        <div class="mines-stat-value" id="mines-potential-value">— ⭐</div>
+      </div>
+    </div>
+
+    <!-- Grid -->
+    <div id="mines-grid"></div>
+
+    <!-- Bet controls -->
+    <div class="bet-row">
+      <span class="bet-label">Bet ⭐</span>
+      <input id="mines-bet" class="bet-input" type="number" min="1" step="1" value="10" placeholder="10">
+    </div>
+    <div class="bet-quick">
+      <button class="bet-quick-btn" data-mines-bet="10">+10</button>
+      <button class="bet-quick-btn" data-mines-bet="50">+50</button>
+      <button class="bet-quick-btn" data-mines-bet="100">+100</button>
+      <button class="bet-quick-btn" data-mines-bet="half">½</button>
+      <button class="bet-quick-btn" data-mines-bet="max">Max</button>
+    </div>
+
+    <button id="mines-start-btn" class="btn-primary">💣 NEW GAME</button>
+    <button id="mines-cashout-btn" class="btn-secondary" disabled>💰 CASH OUT</button>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       RPS PANEL
+  ═══════════════════════════════════════════════════ -->
+  <section id="panel-rps" class="game-panel">
+    <div class="game-title">✊ Rock Paper Scissors</div>
+
+    <!-- Arena -->
+    <div id="rps-arena">
+      <div class="rps-side">
+        <div class="rps-icon" id="rps-player-icon">❓</div>
+        <div class="rps-label">You</div>
+      </div>
+      <div class="rps-vs">VS</div>
+      <div class="rps-side">
+        <div class="rps-icon" id="rps-computer-icon">❓</div>
+        <div class="rps-label">House</div>
+      </div>
+    </div>
+
+    <div class="rps-outcome-text" id="rps-outcome-text"></div>
+
+    <!-- Choices -->
+    <div id="rps-choices">
+      <button class="rps-choice-btn" data-choice="rock">
+        ✊<span>Rock</span>
+      </button>
+      <button class="rps-choice-btn" data-choice="paper">
+        🖐️<span>Paper</span>
+      </button>
+      <button class="rps-choice-btn" data-choice="scissors">
+        ✌️<span>Scissors</span>
+      </button>
+    </div>
+
+    <!-- Bet controls -->
+    <div class="bet-row">
+      <span class="bet-label">Bet ⭐</span>
+      <input id="rps-bet" class="bet-input" type="number" min="1" step="1" value="10" placeholder="10">
+    </div>
+    <div class="bet-quick">
+      <button class="bet-quick-btn" data-rps-bet="10">+10</button>
+      <button class="bet-quick-btn" data-rps-bet="50">+50</button>
+      <button class="bet-quick-btn" data-rps-bet="100">+100</button>
+      <button class="bet-quick-btn" data-rps-bet="half">½</button>
+      <button class="bet-quick-btn" data-rps-bet="max">Max</button>
+    </div>
+
+    <div style="text-align:center;font-size:0.72rem;color:var(--text-muted);margin-top:4px">
+      Win pays 1.9× · Tie returns bet · House edge ~5%
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       PROFILE PANEL
+  ═══════════════════════════════════════════════════ -->
+  <section id="panel-profile" class="game-panel">
+    <div class="game-title">👤 Profile</div>
+
+    <div id="profile-card">
+      <div class="profile-name">🎰 <span id="profile-username">—</span></div>
+      <div style="font-size:1.5rem;margin-top:4px;font-family:var(--font-mono)">
+        <span id="profile-balance">—</span>
+      </div>
+      <div class="profile-stats">
+        <div class="profile-stat">
+          <div class="profile-stat-label">Total Games</div>
+          <div class="profile-stat-value" id="profile-games">—</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-label">Wins</div>
+          <div class="profile-stat-value" id="profile-wins">—</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-label">Losses</div>
+          <div class="profile-stat-value" id="profile-losses">—</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-label">Net Profit</div>
+          <div class="profile-stat-value" id="profile-profit">—</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-label">Win Rate</div>
+          <div class="profile-stat-value" id="profile-winrate">—</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
+       LEADERBOARD PANEL
+  ═══════════════════════════════════════════════════ -->
+  <section id="panel-leaderboard" class="game-panel">
+    <div class="game-title">🏆 Leaderboard</div>
+
+    <div class="lb-period-tabs">
+      <button class="lb-tab" data-period="daily">Daily</button>
+      <button class="lb-tab" data-period="weekly">Weekly</button>
+      <button class="lb-tab active" data-period="alltime">All Time</button>
+    </div>
+
+    <div id="lb-list">
+      <div style="text-align:center;padding:20px;color:var(--text-muted)">Loading…</div>
+    </div>
+  </section>
+
+</div><!-- #app -->
+
+<!-- ─── Bottom Navigation ─────────────────────────────────────────────────── -->
+<nav id="bottom-nav">
+  <button class="bottom-nav-btn active" data-tab="barrel">
+    <span class="icon">🎡</span>Barrel
+  </button>
+  <button class="bottom-nav-btn" data-tab="mines">
+    <span class="icon">💣</span>Mines
+  </button>
+  <button class="bottom-nav-btn" data-tab="rps">
+    <span class="icon">✊</span>RPS
+  </button>
+  <button class="bottom-nav-btn" data-tab="profile">
+    <span class="icon">👤</span>Profile
+  </button>
+  <button class="bottom-nav-btn" data-tab="leaderboard">
+    <span class="icon">🏆</span>Board
+  </button>
+</nav>
+
+<script src="script.js"></script>
+</body>
+</html>
